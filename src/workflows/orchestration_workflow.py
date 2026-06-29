@@ -31,6 +31,7 @@ class OrchestrationWorkflow:
         
     @workflow.run
     async def run(self, input: OrchestrationInput) -> WorkflowResult:
+        workflow.logger.info("Workflow runner kicked off...")
         return WorkflowResult(
             output = [{"output": ""}]
         )

@@ -1,6 +1,4 @@
-# PhysicsX Agent Runtime — developer shortcuts
-# No external services needed for `make test` or `make demo`
-# Override Python: make install PYTHON_CMD=python3.11
+# Durable agent orchestration end-2-end examples.
 
 PYTHON_CMD ?= python3.12
 VENV        := .venv
