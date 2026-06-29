@@ -1,0 +1,23 @@
+name: CI
+on: [push, pull_request]
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Install dependencies
+        run: pip install -e ".[dev]"
+      - name: Lint
+        run: make lint
+      - name: Run tests
+        run: make test
+      - name: Check no hardcoded secrets or production endpoints
+        run: |
+          # Check for hardcoded API keys in assignments
+          grep -rn "api_key\s*=\s*['\"][^$]" src/ --include="*.py" && exit 1 || true
+          # Check for hardcoded bearer tokens or secrets in assignments
+          grep -rn "token\s*=\s*['\"][a-zA-Z0-9_\-]\{20,\}" src/ --include="*.py" && exit 1 || true
+          echo "Security checks passed"

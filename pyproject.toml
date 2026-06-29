@@ -1,0 +1,36 @@
+[project]
+name = "durable-agent-orchestration"
+version = "0.1.0"
+requires-python = ">=3.10"
+dependencies = [
+    "temporalio[langgraph]",
+    "langgraph",
+    "langgraph-supervisor",
+    "litellm",
+    "pyyaml",
+    "opentelemetry-sdk",
+    "opentelemetry-exporter-otlp",
+    "pydantic>=2.0",
+    "hvac"
+]
+
+[project.optional-dependencies]
+dev = [
+    "pytest",
+    "pytest-asyncio",
+    "pytest-mock",
+    "ruff",
+    "pre-commit"
+]
+
+[tool.ruff]
+line-length = 100
+target-version = "py310"
+
+[tool.ruff.lint]
+select = ["E", "F", "I"]  # pycodestyle errors, pyflakes, isort
+
+[tool.pytest.ini_options]
+asyncio_mode = "auto"
+testpaths = ["tests"]
+pythonpath = ["."]

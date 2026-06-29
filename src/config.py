@@ -1,0 +1,2 @@
+AGENT_ORCH_TASK_QUEUE_NAME="durable_agent_orchestration"
+TEMPORAL_SERVER_URL="localhost:7233"
