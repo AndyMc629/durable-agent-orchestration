@@ -5,7 +5,7 @@ VENV        := .venv
 PYTHON      := $(VENV)/bin/python
 PIP         := $(VENV)/bin/pip
 
-.PHONY: install test test-verbose demo lint lint-fix format clean
+.PHONY: install test test-verbose test-cov demo lint lint-fix format clean
 
 $(VENV)/bin/activate:
 	$(PYTHON_CMD) -m venv $(VENV)
@@ -28,6 +28,9 @@ test: install
 
 test-verbose: install
 	$(VENV)/bin/pytest tests/ -v
+
+test-cov: install
+	$(VENV)/bin/pytest tests/ --no-header -q --cov --cov-report=term-missing
 
 lint: install
 	$(VENV)/bin/ruff check src/ tests/

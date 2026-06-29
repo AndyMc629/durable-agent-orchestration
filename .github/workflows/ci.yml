@@ -8,12 +8,14 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: "3.12"
+          cache: pip
+          cache-dependency-path: pyproject.toml
       - name: Install dependencies
         run: pip install -e ".[dev]"
       - name: Lint
-        run: make lint
-      - name: Run tests
-        run: make test
+        run: ruff check src/ tests/
+      - name: Run tests with coverage
+        run: pytest tests/ --no-header -q --cov --cov-report=term-missing
       - name: Check no hardcoded secrets or production endpoints
         run: |
           # Check for hardcoded API keys in assignments

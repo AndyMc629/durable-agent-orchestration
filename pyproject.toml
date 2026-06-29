@@ -20,6 +20,7 @@ dev = [
     "pytest",
     "pytest-asyncio",
     "pytest-mock",
+    "pytest-cov",
     "ruff",
     "pre-commit"
 ]
@@ -35,3 +36,15 @@ select = ["E", "F", "I"]  # pycodestyle errors, pyflakes, isort
 asyncio_mode = "auto"
 testpaths = ["tests"]
 pythonpath = ["."]
+
+[tool.coverage.run]
+source = ["src"]
+branch = true
+
+[tool.coverage.report]
+show_missing = true
+fail_under = 80
+exclude_also = [
+    "if __name__ == .__main__.:",
+    "raise NotImplementedError",
+]

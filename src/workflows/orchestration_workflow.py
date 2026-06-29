@@ -1,17 +1,17 @@
 from __future__ import annotations
 
 import asyncio
+from dataclasses import dataclass, field
 from typing import Any
 
 from temporalio import workflow
 
-from dataclasses import dataclass, field, asdict
 
 @dataclass
 class OrchestrationInput:
     target: str
     budget_limit: float = 500.0
-    autonomy_mode = "HITL"
+    autonomy_mode: str = "HITL"
     
 @dataclass
 class WorkflowState:

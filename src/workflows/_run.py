@@ -2,10 +2,12 @@
 import asyncio
 import traceback
 import uuid
+
 from temporalio.client import Client, WorkflowFailureError
 
 from src.config import AGENT_ORCH_TASK_QUEUE_NAME, TEMPORAL_SERVER_URL
-from src.workflows.orchestration_workflow import OrchestrationWorkflow, OrchestrationInput
+from src.workflows.orchestration_workflow import OrchestrationInput, OrchestrationWorkflow
+
 
 async def main() -> None:
     client: Client = await Client.connect(TEMPORAL_SERVER_URL)

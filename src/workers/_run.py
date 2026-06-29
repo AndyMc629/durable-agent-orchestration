@@ -4,9 +4,9 @@ from temporalio.client import Client
 from temporalio.worker import Worker
 
 from src.activities.orchestration import OrchestrationActivities
-from src.config import AGENT_ORCH_TASK_QUEUE_NAME
+from src.config import AGENT_ORCH_TASK_QUEUE_NAME, TEMPORAL_SERVER_URL
 from src.workflows.orchestration_workflow import OrchestrationWorkflow
-from src.config import TEMPORAL_SERVER_URL
+
 
 async def main() -> None:
     client: Client = await Client.connect(TEMPORAL_SERVER_URL, namespace="default")

@@ -1,37 +1,36 @@
 from __future__ import annotations
+
 from typing import Any
-import asyncio
 
 from temporalio import activity
 
 
-                    
 class OrchestrationActivities:
     def __init__(self):
         self.state = None
     
     @activity.defn
-    async def decompose_goals(target: str) -> list[str]:
+    async def decompose_goals(self, target: str) -> list[str]:
         return [""]
-    
+
     @activity.defn
-    async def assemble_context(query: str) -> list[dict[str, Any]]:
+    async def assemble_context(self, query: str) -> list[dict[str, Any]]:
         return [{"context":""}]
-    
+
     @activity.defn
-    async def plan(goals: list[str], context: list[dict[str, Any]]) -> list[dict[str, Any]]:
+    async def plan(self, goals: list[str], context: list[dict[str, Any]]) -> list[dict[str, Any]]:
         return [{"plan":""}]
-    
+
     @activity.defn
-    async def execute(plan: list[dict[str, Any]]) -> dict[str, Any]:
+    async def execute(self, plan: list[dict[str, Any]]) -> dict[str, Any]:
         return {"result": ""}
 
     @activity.defn
-    async def review(result: dict[str, Any]) -> dict[str, Any]:
+    async def review(self, result: dict[str, Any]) -> dict[str, Any]:
         return {"review": ""}
-    
+
     @activity.defn
-    async def output(review: dict[str, Any]) -> list[dict[str, Any]]:
+    async def output(self, review: dict[str, Any]) -> list[dict[str, Any]]:
         return [{"final_output": ""}]
             
 # class OrchestrationActivities:
