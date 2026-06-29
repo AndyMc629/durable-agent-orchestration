@@ -1,13 +1,11 @@
+import asyncio
 import uuid
-import asyncio 
 
 from google.adk.agents import LlmAgent
 from google.adk.models.lite_llm import LiteLlm
-from google.adk.runners import InMemoryRunner, Runner
-from google.adk.sessions import InMemorySessionService
-from google.genai import types
+from google.adk.runners import InMemoryRunner
 
-from src.config import APP_NAME, USER_ID
+from src.config import APP_NAME
 
 SESSION_ID = str(uuid.uuid4())
 
