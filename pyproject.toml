@@ -12,7 +12,9 @@ dependencies = [
     "opentelemetry-exporter-otlp",
     "pydantic>=2.0",
     "hvac",
-    "google-adk>=2.0"
+    "google-adk>=2.0",
+    "litellm>=1.90.0",
+    "pydantic-settings"
 ]
 
 [project.optional-dependencies]
