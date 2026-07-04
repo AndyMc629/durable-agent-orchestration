@@ -13,7 +13,7 @@ from temporalio import workflow
 
 from src.common.runner import run_agent
 from src.demos.approval.agent import build_agent
-from src.demos.approval.tools import REFUND_ACTIVITY_OPTIONS, issue_refund
+from src.demos.approval.tools import TOOL_RETRY, TOOL_TIMEOUT, issue_refund
 
 APPROVE_SIGNAL = "approve"
 
@@ -42,7 +42,10 @@ class ApprovalWorkflow:
             await workflow.wait_condition(lambda: self._approved)
             self._pending_action = None
             result: str = await workflow.execute_activity(
-                issue_refund, args=[order_id, amount], **REFUND_ACTIVITY_OPTIONS
+                issue_refund,
+                args=[order_id, amount],
+                start_to_close_timeout=TOOL_TIMEOUT,
+                retry_policy=TOOL_RETRY,
             )
             return result
 

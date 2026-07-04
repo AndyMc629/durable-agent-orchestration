@@ -1,8 +1,8 @@
 """Thin CLI for driving the demos.
 
-    python -m src.cli run <demo> "<prompt>"
-    python -m src.cli approve <workflow-id>
-    python -m src.cli list
+python -m src.cli run <demo> "<prompt>"
+python -m src.cli approve <workflow-id>
+python -m src.cli list
 """
 
 from __future__ import annotations

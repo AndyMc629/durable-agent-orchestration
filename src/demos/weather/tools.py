@@ -11,7 +11,9 @@ wrapper (KeyError on the first parameter name).
 
 import asyncio
 import logging
+from collections.abc import Callable
 from datetime import timedelta
+from typing import Any
 
 from pydantic import BaseModel
 from temporalio import activity
@@ -69,7 +71,7 @@ async def fetch_forecast(latitude: float, longitude: float) -> str:
 
 
 # Registered on the worker (via the demo registry).
-ACTIVITIES = [geocode_city, fetch_forecast]
+ACTIVITIES: list[Callable[..., Any]] = [geocode_city, fetch_forecast]
 
 _TOOL_OPTIONS = {
     "start_to_close_timeout": timedelta(seconds=30),

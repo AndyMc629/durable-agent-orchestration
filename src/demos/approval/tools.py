@@ -11,7 +11,9 @@ wrapper (KeyError on the first parameter name).
 
 import asyncio
 import logging
+from collections.abc import Callable
 from datetime import timedelta
+from typing import Any
 
 from pydantic import BaseModel
 from temporalio import activity
@@ -49,14 +51,13 @@ async def issue_refund(order_id: str, amount: float) -> str:
     return f"Refund of {amount:.2f} issued for order {order_id}."
 
 
-ACTIVITIES = [lookup_order, issue_refund]
+ACTIVITIES: list[Callable[..., Any]] = [lookup_order, issue_refund]
 
-_TOOL_OPTIONS = {
-    "start_to_close_timeout": timedelta(seconds=30),
-    "retry_policy": RetryPolicy(initial_interval=timedelta(seconds=1), maximum_attempts=3),
-}
+TOOL_TIMEOUT = timedelta(seconds=30)
+TOOL_RETRY = RetryPolicy(initial_interval=timedelta(seconds=1), maximum_attempts=3)
 
 # Only the non-sensitive tool gets a plain wrapper; the workflow builds the
 # gated issue_refund tool itself so it can block on the approval Signal.
-LOOKUP_TOOL = activity_tool(lookup_order, **_TOOL_OPTIONS)
-REFUND_ACTIVITY_OPTIONS = _TOOL_OPTIONS
+LOOKUP_TOOL = activity_tool(
+    lookup_order, start_to_close_timeout=TOOL_TIMEOUT, retry_policy=TOOL_RETRY
+)
