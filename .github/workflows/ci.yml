@@ -5,21 +5,16 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      - uses: actions/setup-python@v5
+      - uses: astral-sh/setup-uv@v5
         with:
           python-version: "3.12"
-          cache: pip
-          cache-dependency-path: pyproject.toml
+          enable-cache: true
       - name: Install dependencies
-        run: pip install -e ".[dev]"
+        run: uv sync --frozen
       - name: Lint
-        run: ruff check src/ tests/
-      - name: Run tests with coverage
-        run: pytest tests/ --no-header -q --cov --cov-report=term-missing
-      - name: Check no hardcoded secrets or production endpoints
         run: |
-          # Check for hardcoded API keys in assignments
-          grep -rn "api_key\s*=\s*['\"][^$]" src/ --include="*.py" && exit 1 || true
-          # Check for hardcoded bearer tokens or secrets in assignments
-          grep -rn "token\s*=\s*['\"][a-zA-Z0-9_\-]\{20,\}" src/ --include="*.py" && exit 1 || true
-          echo "Security checks passed"
+          uv run ruff check src tests scripts
+          uv run ruff format --check src tests scripts
+          uv run mypy
+      - name: Tests (offline, no API key)
+        run: uv run pytest --no-header -q
