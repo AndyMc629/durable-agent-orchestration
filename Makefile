@@ -1,51 +1,41 @@
-# Durable agent orchestration end-2-end examples.
+# Temporal x Google ADK durable-agent demos.
 
-PYTHON_CMD ?= python3.12
-VENV        := .venv
-PYTHON      := $(VENV)/bin/python
-PIP         := $(VENV)/bin/pip
+UV ?= uv
 
-.PHONY: install test test-verbose test-cov demo lint lint-fix format clean
+.PHONY: install server worker run approve crash-demo test lint fmt clean
 
-$(VENV)/bin/activate:
-	$(PYTHON_CMD) -m venv $(VENV)
-	$(PIP) install --upgrade pip
+install:
+	$(UV) sync
 
-install: $(VENV)/bin/activate
-	$(PIP) install -e ".[dev]"
-
-run-temporal-local: install
+server:
 	temporal server start-dev
 
-run-worker:
-	$(PYTHON) -m src.workers._run
+worker:
+	$(UV) run python -m src.worker.run
 
-run-workflow:
-	$(PYTHON) -m src.workflows._run
+# make run DEMO=weather PROMPT="weather in Glasgow"
+run:
+	$(UV) run python -m src.cli run $(DEMO) "$(PROMPT)"
 
-test: install
-	$(VENV)/bin/pytest tests/ --no-header -q
+# make approve ID=approval-xxxxxxxx
+approve:
+	$(UV) run python -m src.cli approve $(ID)
 
-test-verbose: install
-	$(VENV)/bin/pytest tests/ -v
+crash-demo:
+	$(UV) run python scripts/crash_and_resume.py
 
-test-cov: install
-	$(VENV)/bin/pytest tests/ --no-header -q --cov --cov-report=term-missing
+test:
+	$(UV) run pytest --no-header -q
 
-lint: install
-	$(VENV)/bin/ruff check src/ tests/
+lint:
+	$(UV) run ruff check src tests scripts
+	$(UV) run ruff format --check src tests scripts
+	$(UV) run mypy
 
-lint-fix: install
-	$(VENV)/bin/ruff check --fix src/ tests/
-
-format: install
-	$(VENV)/bin/ruff format src/ tests/
-
-# demo: install
-# 	OTEL_SDK_DISABLED=true SECRETS_BACKEND=env $(PYTHON) examples/registry_demo.py
+fmt:
+	$(UV) run ruff check --fix src tests scripts
+	$(UV) run ruff format src tests scripts
 
 clean:
-	rm -rf $(VENV)
-	find . -type d -name __pycache__ | xargs rm -rf
-	find . -type d -name "*.egg-info" | xargs rm -rf
-	rm -rf .pytest_cache dist build
+	rm -rf .venv .pytest_cache .mypy_cache .ruff_cache dist build
+	find . -type d -name __pycache__ -exec rm -rf {} +

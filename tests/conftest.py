@@ -1,19 +1,9 @@
-"""Shared pytest fixtures for the durable-agent-orchestration test suite.
+"""Shared fixtures: a time-skipping Temporal environment and a scripted LLM.
 
-These fixtures centralise the Temporal testing primitives so the individual
-test modules stay focused on behaviour rather than boilerplate:
-
-* ``env`` - a time-skipping ``WorkflowEnvironment``. Time-skipping fast-forwards
-  workflow timers/sleeps, so tests are fast and deterministic and never touch a
-  real Temporal server.
-* ``task_queue`` - a unique task queue name per test, isolating concurrent workers.
-* ``activities`` / ``activity_functions`` - the orchestration activities instance
-  and the list of registerable activity callables (the same list the production
-  worker uses).
-* ``orchestration_input`` - a representative workflow input.
-
-The project sets ``asyncio_mode = "auto"`` in pyproject.toml, so async tests and
-fixtures do not need an explicit ``@pytest.mark.asyncio`` marker.
+The workflow tests run the *real* integration stack — GoogleAdkPlugin, the
+real ``invoke_model`` activity, the Pydantic converter, the sandbox — but the
+LLM itself is stubbed at ADK's ``LLMRegistry`` seam, so no API key and no
+network are needed.
 """
 
 from __future__ import annotations
@@ -23,53 +13,81 @@ from collections.abc import AsyncIterator, Callable
 
 import pytest
 import pytest_asyncio
+from google.adk.models import BaseLlm
+from google.adk.models.llm_request import LlmRequest
+from google.adk.models.llm_response import LlmResponse
+from google.genai import types
+from temporalio.contrib.pydantic import pydantic_data_converter
 from temporalio.testing import WorkflowEnvironment
 
-from src.activities.orchestration import OrchestrationActivities
-from src.workflows.orchestration_workflow import OrchestrationInput
+import src.demos.approval.tools as approval_tools
+import src.demos.weather.tools as weather_tools
+
+# A script step is either a tool call to make or the final text to return.
+ScriptStep = tuple[str, dict[str, object]] | str
+
+
+class ScriptedLlm(BaseLlm):
+    """Deterministic stand-in for a real model.
+
+    The step index is the number of tool results seen so far in the request,
+    so the script advances exactly once per completed tool round-trip and is
+    stable under workflow replay.
+    """
+
+    script: list[ScriptStep] = []
+
+    async def generate_content_async(
+        self, llm_request: LlmRequest, stream: bool = False
+    ) -> AsyncIterator[LlmResponse]:
+        tool_results = sum(
+            1
+            for content in llm_request.contents or []
+            for part in content.parts or []
+            if part.function_response is not None
+        )
+        step = self.script[min(tool_results, len(self.script) - 1)]
+        if isinstance(step, str):
+            part = types.Part(text=step)
+        else:
+            name, args = step
+            part = types.Part(function_call=types.FunctionCall(name=name, args=dict(args)))
+        yield LlmResponse(content=types.Content(role="model", parts=[part]))
+
+
+@pytest.fixture
+def scripted_llm(monkeypatch: pytest.MonkeyPatch) -> Callable[[list[ScriptStep]], None]:
+    """Install a script for all LLM calls resolved through ADK's registry."""
+
+    def install(script: list[ScriptStep]) -> None:
+        def fake_new_llm(model: str) -> BaseLlm:
+            llm = ScriptedLlm(model=model)
+            llm.script = script
+            return llm
+
+        monkeypatch.setattr(
+            "google.adk.models.registry.LLMRegistry.new_llm", staticmethod(fake_new_llm)
+        )
+
+    return install
+
+
+@pytest.fixture(autouse=True)
+def fast_tools(monkeypatch: pytest.MonkeyPatch) -> None:
+    """Remove the deliberate crash-window sleeps so tests are fast."""
+    monkeypatch.setattr(weather_tools, "TOOL_DELAY_SECONDS", 0.0)
+    monkeypatch.setattr(approval_tools, "TOOL_DELAY_SECONDS", 0.0)
 
 
 @pytest_asyncio.fixture
 async def env() -> AsyncIterator[WorkflowEnvironment]:
-    """Yield a time-skipping Temporal test environment, cleaned up afterwards.
-
-    Scoped per-test to keep the event loop scope aligned with pytest-asyncio's
-    default function-scoped loop and to guarantee state isolation between tests.
-    """
-    async with await WorkflowEnvironment.start_time_skipping() as environment:
+    """Time-skipping Temporal test environment with the Pydantic converter."""
+    async with await WorkflowEnvironment.start_time_skipping(
+        data_converter=pydantic_data_converter
+    ) as environment:
         yield environment
 
 
 @pytest.fixture
 def task_queue() -> str:
-    """A unique task queue name so workers in different tests never collide."""
-    return f"test-orchestration-{uuid.uuid4()}"
-
-
-@pytest.fixture
-def activities() -> OrchestrationActivities:
-    """A fresh ``OrchestrationActivities`` instance per test."""
-    return OrchestrationActivities()
-
-
-@pytest.fixture
-def activity_functions(activities: OrchestrationActivities) -> list[Callable]:
-    """The activity callables to register on a worker.
-
-    Kept in one place so tests register exactly the same set as
-    ``src/workers/_run.py`` and a newly added activity only needs updating here.
-    """
-    return [
-        activities.decompose_goals,
-        activities.assemble_context,
-        activities.plan,
-        activities.execute,
-        activities.review,
-        activities.output,
-    ]
-
-
-@pytest.fixture
-def orchestration_input() -> OrchestrationInput:
-    """A representative workflow input used across the workflow tests."""
-    return OrchestrationInput(target="solve the bank", budget_limit=500.0)
+    return f"test-{uuid.uuid4()}"
