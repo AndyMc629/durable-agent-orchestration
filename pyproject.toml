@@ -1,52 +1,66 @@
 [project]
 name = "durable-agent-orchestration"
-version = "0.1.0"
-requires-python = ">=3.10"
+version = "0.2.0"
+description = "Temporal x Google ADK demos: durable agentic loops where every LLM/tool call is a Temporal Activity."
+requires-python = ">=3.12"
 dependencies = [
-    "temporalio[langgraph]",
-    "langgraph",
-    "langgraph-supervisor",
-    "litellm",
-    "pyyaml",
-    "opentelemetry-sdk",
-    "opentelemetry-exporter-otlp",
-    "pydantic>=2.0",
-    "hvac",
-    "google-adk>=2.0",
-    "litellm>=1.90.0",
-    "pydantic-settings"
+    # The integration under demonstration. Pinned: the contrib module is experimental
+    # and its public surface may move between releases.
+    "temporalio[google-adk]==1.24.0",
+    # ADK itself (agents, runners, LiteLlm wrapper). The temporalio extra pulls a
+    # compatible version; listed explicitly because we import from it directly.
+    "google-adk>=1.18",
+    # LiteLLM routes ADK model calls to Anthropic (and, one line away, OpenAI).
+    "litellm>=1.77",
+    # Typed, env-driven settings (src/config.py).
+    "pydantic-settings>=2.0",
 ]
 
-[project.optional-dependencies]
+[dependency-groups]
 dev = [
-    "pytest",
-    "pytest-asyncio",
-    "pytest-mock",
-    "pytest-cov",
-    "ruff",
-    "pre-commit"
+    "pytest>=8.0",
+    "pytest-asyncio>=0.25",
+    "ruff>=0.8",
+    "mypy>=1.13",
 ]
+
+[build-system]
+requires = ["uv_build>=0.8.0,<0.9.0"]
+build-backend = "uv_build"
+
+[tool.uv.build-backend]
+# Flat src/ layout: the package *is* the src tree's modules (src.config, src.demos, ...).
+module-root = ""
+module-name = "src"
 
 [tool.ruff]
 line-length = 100
-target-version = "py310"
+target-version = "py312"
 
 [tool.ruff.lint]
-select = ["E", "F", "I"]  # pycodestyle errors, pyflakes, isort
+select = [
+    "E",   # pycodestyle errors
+    "W",   # pycodestyle warnings
+    "F",   # pyflakes
+    "I",   # isort
+    "UP",  # pyupgrade
+    "B",   # bugbear
+    "SIM", # simplify
+]
+
+[tool.mypy]
+python_version = "3.12"
+files = ["src"]
+disallow_untyped_defs = true
+warn_return_any = true
+warn_unused_ignores = true
+no_implicit_optional = true
+# ADK / LiteLLM ship incomplete type information.
+[[tool.mypy.overrides]]
+module = ["google.adk.*", "litellm.*"]
+ignore_missing_imports = true
 
 [tool.pytest.ini_options]
 asyncio_mode = "auto"
 testpaths = ["tests"]
 pythonpath = ["."]
-
-[tool.coverage.run]
-source = ["src"]
-branch = true
-
-[tool.coverage.report]
-show_missing = true
-fail_under = 80
-exclude_also = [
-    "if __name__ == .__main__.:",
-    "raise NotImplementedError",
-]
