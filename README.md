@@ -2,9 +2,13 @@
 
 Temporal brought *inside* the ADK agentic loop. The agent's reasoning loop runs
 as a Temporal Workflow, and every LLM call and every tool call executes as a
-durable Temporal **Activity**. Kill the worker mid-run and the loop resumes
-from the last completed step — completed LLM calls are replayed from history,
-never re-executed and never re-billed. This repo is a minimal, pluggable
+durable Temporal **Activity**. See [Temporal-ADK integration](https://temporal.io/blog/google-adk-temporal-integration-bts). 
+
+Kill the worker mid-run and the loop resumes
+from the last completed step. Completed LLM calls are replayed from history,
+never re-executed and never re-billed. 
+
+This repo is a minimal, pluggable
 scaffold for the experimental [`temporalio[google-adk]`](https://github.com/temporalio/sdk-python)
 integration (SDK 1.24.0), running **Anthropic Claude** by default via ADK's
 LiteLLM route (Gemini available behind one env var). Verified API facts and
